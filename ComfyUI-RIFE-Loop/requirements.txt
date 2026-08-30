@@ -1,0 +1,2 @@
+# No additional packages.
+# Requires Fannovel16/ComfyUI-Frame-Interpolation to be installed.
