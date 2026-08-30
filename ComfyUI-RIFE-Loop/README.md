@@ -1,98 +1,56 @@
 # ComfyUI-RIFE-Loop
 
-A small ComfyUI custom node that reuses the RIFE implementation from
-[Fannovel16/ComfyUI-Frame-Interpolation](https://github.com/Fannovel16/ComfyUI-Frame-Interpolation).
+一个轻量的 ComfyUI 自定义节点，用来把视频首尾连接成无缝循环。
 
-## What it does
+它复用 Fannovel16/ComfyUI-Frame-Interpolation 中的 RIFE 实现，自动在选定的结尾帧和第一帧之间插入过渡帧，减少循环边界上的卡顿和重复画面。
 
-Given a video:
+## 功能概览
 
-```text
-F0 F1 F2 ... F(n-2) F(n-1)
-```
+- 选择“循环终点”帧，而不是固定使用最后一帧
+- 自动生成过渡帧，形成更自然的循环闭合
+- 默认会跳过重复的最后一帧，避免首尾帧重复显示
+- 保留原视频的音频、fps 和 VIDEO 类型
 
-the default setting uses `F(n-2)` as the loop endpoint, discards the final
-frame `F(n-1)`, and asks RIFE to generate transition frames:
+## 安装方式
 
-```text
-F(n-2) -> G1 -> G2 -> ... -> Gk -> F0
-```
+要求：
 
-The final output is:
-
-```text
-F0 F1 ... F(n-2) G1 G2 ... Gk
-```
-
-`F0` is not appended again. This avoids a duplicate first frame at the
-loop boundary.
-
-## Installation
-
-This node requires:
-
-- ComfyUI with the native `VIDEO` type
+- ComfyUI
 - Fannovel16/ComfyUI-Frame-Interpolation
 
-Copy this directory to:
+将本目录复制到：
 
 ```text
 ComfyUI/custom_nodes/ComfyUI-RIFE-Loop
 ```
 
-Restart ComfyUI.
+然后重启 ComfyUI。
 
-## Recommended workflow
-
-For recent ComfyUI:
+## 推荐流程
 
 ```text
 Load Video
-    |
-    v
+    ↓
 RIFE Seamless Loop
-    |
-    v
+    ↓
 Save Video
 ```
 
-The native `VIDEO` object preserves the video's audio and frame rate.
+## 关键参数
 
-## Parameters
+- end_frame_offset：从末尾往前计数的结束帧，默认 2 表示倒数第二帧
+- transition_frames：插入的 RIFE 过渡帧数量
+- ckpt_name：RIFE 模型文件名
+- fast_mode / ensemble：控制插帧质量和速度的开关
 
-### end_frame_offset
+## 使用说明
 
-Counts backwards from the end:
+适合处理这类循环视频：
 
-- `1` = actual last frame
-- `2` = second-to-last frame (default)
-- `3` = third-to-last frame
-- etc.
+- 首帧和末帧相似，但循环时有明显停顿
+- 末尾多出一帧重复/停留帧
+- 需要把视频自然地拼成循环播放
 
-Frames after the selected endpoint are removed from the output.
+## 说明
 
-This is intentional: many loop sources have a final duplicate/hold frame that
-creates a visible pause.
-
-### transition_frames
-
-Exact number of RIFE-generated frames inserted between the selected endpoint
-and the first frame.
-
-For example, `8` produces:
-
-```text
-End -> G1 -> G2 -> G3 -> G4 -> G5 -> G6 -> G7 -> G8 -> First
-```
-
-The first frame is used internally by RIFE but is not duplicated into the
-output.
-
-## Notes
-
-This node does not contain a second RIFE implementation. It directly calls
-`vfi_models.rife.RIFE_VFI` from ComfyUI-Frame-Interpolation, so its RIFE
-checkpoint handling and model cache are shared with that extension.
-
-If you update ComfyUI-Frame-Interpolation and its internal `RIFE_VFI`
-signature changes, this small wrapper may need a corresponding update.
+本节点不重复实现一份 RIFE，而是直接调用 ComfyUI-Frame-Interpolation 提供的 RIFE_VFI，因此共享它的模型缓存和检查点管理。
